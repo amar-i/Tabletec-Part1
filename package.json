@@ -1,0 +1,14 @@
+{
+  "name": "tabletec",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Tabletec restaurant reservations and meal preorders",
+  "engines": {
+    "node": ">=24.10.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
