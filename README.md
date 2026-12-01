@@ -1,29 +1,52 @@
 # Tabletec
 
-Our project for SWEN-383 Software Design Principles and Patterns.
+Our SWEN-383 project: table reservations and optional meal preorders for **Brace e Vino**, our example Italian restaurant. **Tabletec** is the service behind the restaurant website.
 
-We're designing a service that lets restaurant guests book a table and optionally preorder their meals. We're using **Brace e Vino**, an Italian restaurant, as our example. **Tabletec** is the booking service.
+## Run locally
 
-For Part 1, we've defined the scope, drafted the class and sequence diagrams, and identified the main design risks and the patterns we plan to use.
+We use Node.js **24.10 or later**. No third-party application packages or external services are needed.
 
-## Report and diagrams
+```sh
+npm start
+```
 
+Open http://127.0.0.1:3400. Staff access is in the footer; the local demonstration key is `tabletec-local`. To use another key, set `TABLETEC_STAFF_KEY` before starting. This is a localhost demonstration with a shared staff key, not a public service.
+
+```sh
+npm test
+```
+
+Our 37 automated checks cover domain rules, persistence, rollback, independent-process contention, observers and the HTTP workflow. Tests use temporary data. Node 24.10 may print an experimental warning for its built-in SQLite module.
+
+## Reports and UML
+
+- [Part 2 report](deliverables/SWEN383_P2_Tabletec.pdf)
+- [Final Part 2 UML: sources, PNG and SVG](docs/uml/part2/README.md)
+- [Part 2 design notes](docs/part2-design.md)
 - [Part 1 report](deliverables/SWEN383_P1_Tabletec.pdf)
-- [Design notes](docs/part1-design.md)
-- [UML sources and diagrams](docs/uml/README.md)
+- [Part 1 design baseline](docs/part1-design.md)
+- [Photography and menu sources](docs/menu-and-visual-sources.md)
 
 ## Scope
 
-Guests can check available seatings, reserve a table, add meals, look up their reservation and cancel before arrival. Restaurant staff can review reservations and mark menu items unavailable.
+Guests choose a date, party size and seating, optionally preorder dishes, then book with a name and email. A reference and private management key allow lookup and cancellation before seating. Staff see reservations and pending kitchen quantities, change menu availability, and mark guests seated or completed. Contact validation errors preserve the guest's meal selection; capacity conflicts reload the available choices.
 
-We're keeping the initial scope to one restaurant: five tables, parties of 1-6 and three 90-minute evening seatings. We're leaving online payments, delivery, waitlists and multiple restaurants out of this version.
+We model one restaurant, five tables, parties of 1-6, and 90-minute seatings at 18:00, 19:30 and 21:00. Reservations cover the next 30 calendar days in Europe/Belgrade time. Meal preorders close 60 minutes before seating. Prices are server-owned integer cents; confirmed lines retain their original names, translations, ingredient flags and prices. We exclude payments, delivery, table combinations, waitlists, booking edits and multi-restaurant onboarding.
 
-## Risks and planned patterns
+## Design
 
-| Risk | Our approach |
-| --- | --- |
-| Two guests try to book the same table, or we need to change how tables are assigned | Use **Strategy** to separate the allocation policy. Recheck availability and save the booking in one transaction. |
-| Optional meals lead to an incomplete booking, or later menu edits change a confirmed order | Use **Builder** to put the reservation together and keep copies of the confirmed meal details and prices. |
-| Adding kitchen updates or notifications makes the booking logic harder to change | Use **Observer** to keep those updates separate and trigger them after the booking is saved. |
+We apply **Strategy** to table allocation, **Builder** to reservation construction, and **Observer** to post-commit logging and kitchen updates. Allocation, construction and optional side effects can change separately from the booking workflow. Capacity checks and saving happen in the same SQLite transaction; Strategy alone does not prevent double bookings.
 
-We're also considering the limits of each choice: Strategy does not prevent double bookings by itself, Builder does not replace validation, and in-memory observers do not guarantee notification delivery. The report explains these tradeoffs and how we're applying SOLID and GRASP.
+`server.mjs` wires the application together. `src/http-adapter.mjs` handles HTTP. `src/booking-service.mjs` coordinates booking use cases; `src/menu-service.mjs` handles menu availability. `src/domain.mjs` holds allocation and construction rules. `src/booking-events.mjs` contains the subject and observers. `src/sqlite-store.mjs` implements the synchronous snapshot/transaction contract.
+
+## Storage and limits
+
+The default database is `data/tabletec.sqlite`. If it is new and our older `data/tabletec.json` exists, we import that JSON once without changing the original file. Set `TABLETEC_DB` to use an isolated database; a custom path starts with the demonstration catalog and does not auto-import. `PORT` changes the listening port.
+
+SQLite stores one JSON aggregate. `BEGIN IMMEDIATE` locks before reading, so concurrent local processes using this adapter cannot both claim stale capacity. Every writer must follow this contract; there is no database constraint on individual table allocations. We serialize writes and rewrite the aggregate, which suits our small example rather than a large service. The older JSON adapter remains for baseline comparisons and regression tests.
+
+Observers run in memory after commit. Kitchen data is rebuilt at startup and reconciled from saved bookings on each desk refresh. Logs are not a durable notification queue. Real email delivery would need an outbox and retry handling. Public deployment would also need individual accounts, authorization, TLS and rate limiting.
+
+## Rebuild the report
+
+With Python and the packages in `tools/requirements-artifacts.txt` installed, run `python3 tools/build_part2.py`. It embeds the current final PNG diagrams and checks for five pages without overflowing the layout. To edit the diagrams, use the PlantUML commands in their README and then rebuild the report. The application itself needs only Node.js.

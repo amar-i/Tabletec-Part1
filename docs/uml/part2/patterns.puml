@@ -1,0 +1,69 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam monochrome true
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+top to bottom direction
+class BookingService {
+  create(input)
+  listForStaff()
+  cancel(id, token)
+  transition(id, next)
+}
+class AvailabilityService {
+  select(state, date, slot, size)
+  remaining(state, item, date, slot)
+}
+abstract class TableSelectionStrategy {
+  select(tables, partySize)
+}
+class SmallestSuitableTable
+class FirstSuitableTable
+class ReservationBuilder {
+  forGuest(name, email)
+  forVisit(date, slot, size, tableId)
+  withPreorder(lines)
+  build(now)
+}
+class Reservation
+class BookingEvents {
+  subscribe(listener): unsubscribe
+  publish(event)
+}
+interface BookingObserver <<structural contract>> {
+  notify(event)
+}
+class BookingLogListener {
+  notify(event)
+}
+class KitchenBoard {
+  notify(event)
+  rebuild()
+  pending()
+}
+BookingService --> AvailabilityService
+AvailabilityService o-- TableSelectionStrategy : strategy
+TableSelectionStrategy <|-- SmallestSuitableTable
+TableSelectionStrategy <|-- FirstSuitableTable
+BookingService ..> ReservationBuilder : builderFactory()
+ReservationBuilder ..> Reservation : creates
+BookingService --> BookingEvents : after commit
+BookingEvents o-- "0..*" BookingObserver : listeners
+BookingObserver <|.. BookingLogListener
+BookingObserver <|.. KitchenBoard
+note top of BookingService
+  Injected read()/transaction() store,
+  clock and fresh builder provider.
+end note
+note bottom of BookingObserver
+  Contract is documented, not a JS class.
+  subscribe() checks notify(event).
+end note
+@enduml

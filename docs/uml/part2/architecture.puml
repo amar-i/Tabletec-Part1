@@ -1,0 +1,30 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam monochrome true
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+left to right direction
+component "Browser\npublic/app.mjs" as Browser
+component "HttpAdapter\nHTTP and staff key" as HTTP
+component "Application\nBookingService / MenuService" as App
+component "Domain\nAvailabilityService / Builder" as Domain
+component "Infrastructure\nSqliteStore" as Store
+component "BookingEvents\nLog / KitchenBoard" as Events
+Browser --> HTTP : JSON
+HTTP --> App : use cases
+App --> Domain : rules
+App --> Store : read / transaction
+App --> Events : after commit
+HTTP --> Events : kitchen.pending()
+note bottom of Store
+  Synchronous store contract.
+  SQLite implementation is injected.
+end note
+@enduml

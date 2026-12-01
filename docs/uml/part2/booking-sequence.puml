@@ -1,0 +1,51 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam monochrome true
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam sequenceMessageAlign left
+boundary HttpAdapter as HTTP
+control BookingService as Service
+database SqliteStore as Store
+participant AvailabilityService as Policy
+participant ReservationBuilder as Builder
+participant BookingEvents as Events
+HTTP -> Service : create(input)
+Service -> Store : transaction(callback)
+Store -> Store : BEGIN IMMEDIATE\nread()
+Store -> Service : callback(draft)
+Service -> Service : read clock; validateVisit()
+Service -> Policy : select(draft, date,\nslot, partySize)
+Policy --> Service : table or null
+Service -> Service : validate cutoff, menu,\nquantities and portions
+alt invalid input or no capacity
+  Service --> Store : throw DomainError
+  Store -> Store : ROLLBACK
+  Store --> Service : rethrow
+  Service --> HTTP : DomainError (400 / 409)
+else valid request
+  Service -> Builder : fresh builder + fluent steps\nbuild(now)
+  Builder --> Service : reservation snapshot
+  Service -> Service : draft.bookings.push(result)
+  Service --> Store : return reservation
+  Store -> Store : UPDATE payload\nCOMMIT
+  Store --> Service : cloned reservation
+  Service -> Events : publish(booking.created)
+  Events -> Events : notify each observer\nwith a minimal cloned event
+  note right of Events
+    Log / KitchenBoard.
+    Listener failures isolated.
+  end note
+  Service --> HTTP : reservation + reference/key
+end
+note over Store
+  A write failure rolls back and skips publish().
+end note
+@enduml

@@ -1,0 +1,58 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam monochrome true
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+class RestaurantState <<record>> {
+  tables: DiningTable[]
+  menu: MenuItem[]
+  bookings: Reservation[]
+}
+class DiningTable <<record>> {
+  id: String
+  seats: Integer
+}
+class MenuItem <<record>> {
+  id: String
+  name / englishName: String
+  priceCents / limitPerSlot: Integer
+  available / containsPork: Boolean
+}
+class Reservation {
+  id / manageToken: UUID
+  date / slot / tableId: String
+  partySize: Integer {1..6}
+  status: String
+  totalCents: Integer
+  createdAt: ISOString
+}
+class GuestContact <<record>> {
+  name / email: String
+}
+class PreorderLine <<record>> {
+  itemId: String
+  name / englishName: String
+  containsPork: Boolean
+  unitPriceCents: Integer
+  quantity: Integer {1..12}
+}
+RestaurantState "1" *-- "5" DiningTable : tables
+RestaurantState "1" *-- "31" MenuItem : menu
+RestaurantState "1" *-- "0..*" Reservation : bookings
+Reservation "0..*" --> "1" DiningTable : tableId
+Reservation "1" *-- "1" GuestContact : guest
+Reservation "1" *-- "0..20" PreorderLine : lines
+PreorderLine ..> MenuItem : copies catalog fields
+note bottom of Reservation
+  confirmed -> seated -> completed
+  confirmed -> cancelled (before seating)
+  Status values are strings in code.
+end note
+@enduml
