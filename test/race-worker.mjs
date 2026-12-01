@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 import { SqliteStore } from "../src/sqlite-store.mjs";
 import { BookingService } from "../src/booking-service.mjs";
 const store = new SqliteStore(process.argv[2]);
@@ -24,3 +25,4 @@ process.on("message", (input) => {
   }
 });
 process.send({ ready: true });
+/*/Fabian Berisha/*/
