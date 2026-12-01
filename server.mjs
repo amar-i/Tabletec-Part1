@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SqliteStore } from "./src/sqlite-store.mjs";
@@ -56,3 +57,4 @@ for (const signal of ["SIGINT", "SIGTERM"])
       process.exit(0);
     }),
   );
+/*/Fabian Berisha/*/
