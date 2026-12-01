@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 import { ACTIVE } from "./domain.mjs";
 
 // JavaScript structural contract: an observer provides notify(event).
@@ -89,3 +90,4 @@ export class KitchenBoard {
     );
   }
 }
+/*/Fabian Berisha/*/

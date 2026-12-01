@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 export function seedState() {
   return {
     schemaVersion: 6,
@@ -446,3 +447,4 @@ export function seedState() {
     bookings: [],
   };
 }
+/*/Fabian Berisha/*/

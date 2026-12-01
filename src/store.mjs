@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 import fs from "node:fs";
 import path from "node:path";
 import { seedState } from "./catalog.mjs";
@@ -39,3 +40,4 @@ export class JsonStore {
     return structuredClone(result);
   }
 }
+/*/Fabian Berisha/*/

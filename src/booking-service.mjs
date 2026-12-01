@@ -1,3 +1,4 @@
+/*/Fabian Berisha/*/
 import {
   DomainError,
   SLOTS,
@@ -189,3 +190,4 @@ export class BookingService {
     return result;
   }
 }
+/*/Fabian Berisha/*/
